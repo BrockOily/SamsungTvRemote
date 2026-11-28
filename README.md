@@ -106,12 +106,51 @@ app/src/main/res/     Launcher icon (adaptive vector)
 web-remote/           Experimental single-file browser remote
 ```
 
-## Security and privacy
+## Security, privacy and how to verify
 
-- All traffic stays on your local network. Nothing is sent to Samsung or any third party by this app.
-- The TV's self-signed certificate is accepted, but only for the IP address you enter.
-- The pairing token and your settings are stored in the app's private storage on the phone. The app allows plain HTTP traffic because the TV's HTTP API on port 8001 is unencrypted.
-- Anyone on your network who can reach the TV can send it commands. Keep your Wi-Fi secured.
+This app is open source, so you can check what it does instead of taking my word for it. It is an unofficial hobby project: it is not audited, it is not affiliated with Samsung, and it is provided as-is under the MIT license. Please read the known risks below before using it.
+
+### What it does and doesn't do
+- It connects only to the IP address you enter, which should be your own TV on your local network. It doesn't contact any server of mine and has no analytics, ads or crash reporting.
+- It doesn't collect or upload data. The TV's IP, MAC address, pairing token and your app list are stored in the app's private storage on your phone.
+- It requests no contacts, location, camera, microphone, storage or SMS access.
+
+### Permissions
+See `app/src/main/AndroidManifest.xml`.
+
+| Permission | Why |
+|---|---|
+| `INTERNET` | Talk to the TV over your network (Android's name for any network access) |
+| `SYSTEM_ALERT_WINDOW` | Show the optional floating wheel over other apps. You grant it yourself, only if you turn the wheel on |
+| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` | Keep the floating wheel running, which Android requires a notification for |
+| `POST_NOTIFICATIONS` | Show that notification on Android 13 and newer |
+
+### Known security risks
+Most of these only matter if someone untrusted is already on your Wi-Fi or has your unlocked phone. For a normal home network the practical risk is low, but you should know about them.
+
+| Risk | What it means | Mitigation |
+|---|---|---|
+| **TV identity isn't verified** | The app accepts any TLS certificate from the TV's address. Someone on your network who impersonates the TV (for example by ARP spoofing) could see your pairing token and send commands as the TV. | Keep your Wi-Fi secured, don't use the app on public or shared networks, and use "Forget token" if you suspect a problem. Certificate pinning isn't implemented yet. |
+| **Unencrypted HTTP** | App launching and device info use plain HTTP on port 8001, as the TV offers no encrypted alternative. The "secure connection" switch can also be turned off, which sends the token over plain `ws://`. | Leave the secure connection on. Keep the TV on a trusted network. |
+| **Anyone on your network can control the TV** | The TV's HTTP interface and Wake-on-LAN packets don't require a login. This is how the TV works and the app can't change it. | Use a guest or separate network for visitors. Never forward the TV's ports to the internet. |
+| **Pairing token is stored unencrypted** | It sits in the app's private storage in plain text. Other apps can't read it on a normal phone, but it can be read on a rooted phone. | Don't root a phone you use for this. "Forget token" and removing the TV from the TV's device list invalidate it. |
+| **Token appears in the in-app Console log** | The TV's "connected" message contains the token, and the Console shows every message. The log is kept in memory only and is not written to disk. | Don't share screenshots of the Console. |
+| **Backups may include app data** | The manifest doesn't disable Android's backup, so settings and the token can end up in device or cloud backups. | Planned hardening: set `android:allowBackup="false"`. |
+| **Debug-signed APKs are debuggable** | A debug build lets someone with USB debugging access to your phone read its private data without root. | Use a release build for daily use (see "Build the APK"), and turn off USB debugging when you aren't using it. |
+| **Overlay permission is sensitive** | "Display over other apps" is a permission some malicious apps abuse. This app only draws its own small wheel and can't read other apps' screens or input. | Grant it only if you want the wheel, and revoke it in Android's settings otherwise. |
+| **Unlocked phone, full control** | The Console can send arbitrary messages to the TV, and the app has no lock of its own. | Use your phone's screen lock. |
+| **Dependencies** | The app uses AndroidX / Jetpack Compose and OkHttp (`app/build.gradle.kts`), and the versions aren't automatically kept current. | Check for newer versions when you build, or enable Dependabot on your fork. |
+| **Samsung's interface can change or break** | The app uses an undocumented local interface. A firmware update could change its behaviour, including its security properties. | Treat it as a convenience, not a security product. |
+
+### How to verify it yourself
+1. **Read the code.** It's a handful of Kotlin files in `app/src/main/java/com/example/tvremote/`.
+2. **Build it from source.** This is the safest way to run any app you find online. See "Build the APK".
+3. **Check what's installed.** In Android's Settings → Apps → TV Remote → Permissions you should see nothing beyond the table above.
+4. **If you download an APK from Releases,** compare its SHA-256 checksum with the one in the release notes (`sha256sum app-debug.apk` on Linux or Mac, `certutil -hashfile app-debug.apk SHA256` on Windows), and you can scan it at [VirusTotal](https://www.virustotal.com). Only install APKs from this repository.
+5. **Watch the traffic.** A network monitor on your phone or router should show connections only to your TV's address.
+
+### Reporting a vulnerability
+Please open a GitHub issue, or use the repository's **Security → Report a vulnerability** option if it's enabled. Don't include your pairing token or real network details in a report.
 
 ## Known limitations
 
