@@ -15,6 +15,12 @@ Built with Kotlin, Jetpack Compose and OkHttp. It was developed and tested on a 
 - **Wake-on-LAN:** turn the TV on from standby (implemented, depends on your TV's network settings).
 - Pairing token stored on the device, so the Allow prompt appears only once.
 
+## Screenshots
+
+<p>
+  <img src="docs/screenshots/TvRemoteImage.png" width="230" alt="Remote tab">
+</p>
+
 ## How it works
 
 | Purpose | Mechanism |
