@@ -127,4 +127,4 @@ Issues and pull requests are welcome, especially reports of which models and fir
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Replace the placeholder name in the license with your own before publishing.
+MIT, see [LICENSE](LICENSE).
